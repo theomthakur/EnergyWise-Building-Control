@@ -1,0 +1,30 @@
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB-Building
+    uid: influxdb-building
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    isDefault: true
+    jsonData:
+      version: Flux
+      organization: smart-energy
+      defaultBucket: building_metrics
+      tlsSkipVerify: true
+    secureJsonData:
+      token: smart-energy-token
+
+  - name: TimescaleDB-Energy
+    uid: timescaledb-energy
+    type: postgres
+    access: proxy
+    url: timescaledb:5432
+    database: energy
+    user: energy
+    secureJsonData:
+      password: energy
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: true

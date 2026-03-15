@@ -1,0 +1,12 @@
+{
+  "name": "smart-energy-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "main": "publish.js",
+  "scripts": {
+    "start": "node publish.js"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.1"
+  }
+}

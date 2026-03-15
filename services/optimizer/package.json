@@ -1,0 +1,15 @@
+{
+  "name": "smart-energy-optimizer",
+  "version": "1.0.0",
+  "description": "Optimization and control scheduler for smart energy platform",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@influxdata/influxdb-client": "^1.35.0",
+    "dotenv": "^16.4.5",
+    "mqtt": "^5.10.1",
+    "pg": "^8.12.0"
+  }
+}

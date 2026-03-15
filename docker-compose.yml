@@ -1,0 +1,97 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: admin12345
+      DOCKER_INFLUXDB_INIT_ORG: smart-energy
+      DOCKER_INFLUXDB_INIT_BUCKET: building_metrics
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: smart-energy-token
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: timescaledb
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: energy
+      POSTGRES_USER: energy
+      POSTGRES_PASSWORD: energy
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+      - ./timescaledb/init:/docker-entrypoint-initdb.d
+
+  grafana:
+    image: grafana/grafana:11.1.3
+    container_name: grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - influxdb
+      - timescaledb
+
+  ingestor:
+    build:
+      context: ./services/ingestor
+    container_name: ingestor
+    environment:
+      MQTT_URL: mqtt://mosquitto:1883
+      MQTT_TOPIC: buildings/+/floors/+/rooms/+/telemetry
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: smart-energy-token
+      INFLUX_ORG: smart-energy
+      INFLUX_BUCKET: building_metrics
+      POSTGRES_URL: postgresql://energy:energy@timescaledb:5432/energy
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mosquitto
+      - influxdb
+      - timescaledb
+
+  optimizer:
+    build:
+      context: ./services/optimizer
+    container_name: optimizer
+    environment:
+      MQTT_URL: mqtt://mosquitto:1883
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: smart-energy-token
+      INFLUX_ORG: smart-energy
+      INFLUX_BUCKET: building_metrics
+      POSTGRES_URL: postgresql://energy:energy@timescaledb:5432/energy
+      OPTIMIZER_INTERVAL_SEC: 60
+    depends_on:
+      - mosquitto
+      - influxdb
+      - timescaledb
+
+volumes:
+  mosquitto_data:
+  influxdb_data:
+  timescaledb_data:
+  grafana_data:
